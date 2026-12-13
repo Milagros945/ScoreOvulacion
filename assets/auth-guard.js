@@ -47,25 +47,45 @@
       var session = sessionData && sessionData.session;
       if (!session) { goTo('login.html'); return; }
 
-      var { data: profile, error } = await supabase
-        .from('profiles')
-        .select('licencia_activa, nombre')
-        .eq('id', session.user.id)
-        .maybeSingle();
+// Consultar perfil del usuario
+var { data: profile, error } = await supabase
+    .from('profiles')
+    .select('licencia_activa, nombre')
+    .eq('id', session.user.id)
+    .maybeSingle();
 
-      if (error) {
-        console.error('Error al leer el perfil:', error);
-        goTo('bloqueado.html');
-        return;
-      }
+if (error || !profile) {
+    console.error('Error al leer el perfil:', error);
+    goTo('bloqueado.html');
+    return;
+}
 
-      if (!profile || profile.licencia_activa !== true) {
-        goTo('bloqueado.html');
-        return;
-      }
+// Consultar rol del usuario
+var { data: roleData, error: roleError } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', session.user.id)
+    .maybeSingle();
 
-      addLogoutButton(supabase);
-      hideOverlay();
+if (roleError) {
+    console.error('Error al consultar el rol:', roleError);
+    goTo('bloqueado.html');
+    return;
+}
+
+// Administrador: acceso permanente
+var isAdmin = roleData && roleData.role === 'admin';
+
+// Los demás usuarios necesitan licencia activa
+if (!isAdmin && profile.licencia_activa !== true) {
+    goTo('bloqueado.html');
+    return;
+}
+
+addLogoutButton(supabase);
+hideOverlay();
+
+
 
       // Revalida si Supabase cierra la sesión en otra pestaña o expira el token.
       supabase.auth.onAuthStateChange(function (event) {
