@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administración | ScoreOvulación</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/supabase-client.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f3f8;
+      color: #30283a;
+    }
+
+    header {
+      background: linear-gradient(120deg, #392b53, #765b91);
+      color: white;
+      padding: 25px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    header h1 { margin: 0; font-size: 23px; }
+    header p { margin: 7px 0 0; color: #eee5f7; }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 17px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .logout { background: white; color: #49345f; }
+
+    main {
+      max-width: 1150px;
+      margin: 30px auto;
+      padding: 0 18px;
+    }
+
+    .notice {
+      background: #eee8f5;
+      border-left: 4px solid #765b91;
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 22px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 25px;
+    }
+
+    .card, section {
+      background: white;
+      border-radius: 13px;
+      padding: 21px;
+      box-shadow: 0 3px 15px #3320440d;
+    }
+
+    .card span { color: #766b80; font-size: 14px; }
+    .card strong { display: block; font-size: 30px; margin-top: 10px; }
+
+    section { margin-bottom: 22px; }
+    section h2 { margin-top: 0; font-size: 19px; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #eeeaf1;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th { color: #756782; }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0 15px;
+      border: 1px solid #d9d1e1;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .primary {
+      background: #765b91;
+      color: white;
+    }
+
+    .status {
+      color: #655b6e;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+
+    .success { color: #187447; }
+    .error { color: #b32636; }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      background: #eee8f5;
+      font-size: 12px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #81778b;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>ScoreOvulación | Administración</h1>
+    <p>Panel privado de gestión y supervisión</p>
+  </div>
+  <button class="logout" id="logoutBtn">Cerrar sesión</button>
+</header>
+
+<main>
+
+  <div class="notice">
+    <strong>Panel administrativo privado</strong>
+    <p>Las compras de prueba se registran separadamente y no modifican las licencias reales.</p>
+    <div id="adminEmail" class="status">Verificando acceso...</div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <span>Usuarios registrados</span>
+      <strong id="totalUsers">—</strong>
+    </div>
+    <div class="card">
+      <span>Licencias activas</span>
+      <strong id="activeLicenses">—</strong>
+    </div>
+    <div class="card">
+      <span>Licencias inactivas</span>
+      <strong id="inactiveLicenses">—</strong>
+    </div>
+  </div>
+
+  <section>
+    <h2>Usuarios y licencias</h2>
+    <p class="status" id="usersStatus">Esperando autorización...</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Correo electrónico</th>
+            <th>Licencia</th>
+            <th>Fecha de registro</th>
+          </tr>
+        </thead>
+        <tbody id="usersTable">
+          <tr><td colspan="4">Sin datos disponibles.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Simulación de compras</h2>
+    <p>Prueba los eventos de compra sin contactar con Hotmart ni alterar licencias reales.</p>
+
+    <form id="simulationForm">
+      <label for="testEmail">Correo de prueba</label>
+      <input
+        type="email"
+        id="testEmail"
+        placeholder="usuario@ejemplo.com"
+        required
+      >
+
+      <label for="eventType">Evento que deseas simular</label>
+      <select id="eventType" required>
+        <option value="PURCHASE_APPROVED">Compra aprobada</option>
+        <option value="PURCHASE_REFUNDED">Compra reembolsada</option>
+        <option value="PURCHASE_CANCELED">Compra cancelada</option>
+        <option value="PURCHASE_CHARGEBACK">Contracargo</option>
+      </select>
+
+      <button class="primary" type="submit">Registrar simulación</button>
+    </form>
+
+    <p id="simulationStatus" class="status">
+      Las simulaciones no generan licencias.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  ScoreOvulación · Administración privada · Modo de pruebas independiente
+</footer>
+
+<script>
+(async function () {
+  const emailElement = document.getElementById('adminEmail');
+  const usersStatus = document.getElementById('usersStatus');
+  const simulationStatus = document.getElementById('simulationStatus');
+
+  let supabase;
+  let accessToken;
+
+  function showError(element, message) {
+    element.textContent = message;
+    element.className = 'status error';
+  }
+
+  async function apiRequest(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${accessToken}`
+      }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Error al comunicarse con el servidor.');
+    }
+
+    return data;
+  }
+
+  try {
+    supabase = await window.getSupabaseClient();
+
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error || !data.session) {
+      window.location.replace('login.html');
+      return;
+    }
+
+    accessToken = data.session.access_token;
+
+    const verification = await apiRequest('/api/admin/verify');
+
+    emailElement.textContent = 'Administrador autorizado: ' + verification.email;
+    emailElement.className = 'status success';
+
+    await loadUsers();
+
+  } catch (error) {
+    showError(emailElement, error.message);
+    usersStatus.textContent = 'No se pudo cargar la información.';
+  }
+
+  async function loadUsers() {
+    try {
+      usersStatus.textContent = 'Cargando usuarios...';
+
+      const result = await apiRequest('/api/admin/users');
+      const users = result.users || [];
+
+      document.getElementById('totalUsers').textContent = users.length;
+
+      const active = users.filter(user => user.licencia_activa === true).length;
+      document.getElementById('activeLicenses').textContent = active;
+      document.getElementById('inactiveLicenses').textContent = users.length - active;
+
+      const tbody = document.getElementById('usersTable');
+      tbody.replaceChildren();
+
+      if (!users.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 4;
+        cell.textContent = 'No hay usuarios registrados.';
+        row.appendChild(cell);
+        tbody.appendChild(row);
+      }
+
+      users.forEach(user => {
+        const row = document.createElement('tr');
+        const values = [
+          user.nombre || 'Sin nombre',
+          user.email || 'Sin correo',
+          user.licencia_activa ? 'Activa' : 'Inactiva',
+          user.creado_en
+            ? new Date(user.creado_en).toLocaleDateString('es-PE')
+            : 'No disponible'
+        ];
+
+        values.forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+      });
+
+      usersStatus.textContent = 'Usuarios consultados correctamente.';
+      usersStatus.className = 'status success';
+
+    } catch (error) {
+      showError(usersStatus, error.message);
+    }
+  }
+
+  document.getElementById('simulationForm').addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const button = event.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    simulationStatus.textContent = 'Registrando simulación...';
+
+    try {
+      const result = await apiRequest('/api/admin/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('testEmail').value,
+          event_type: document.getElementById('eventType').value
+        })
+      });
+
+      simulationStatus.textContent =
+        result.message + ' Código: ' + result.simulation.test_transaction_id;
+      simulationStatus.className = 'status success';
+
+    } catch (error) {
+      showError(simulationStatus, error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    window.location.replace('login.html');
+  });
+
+})();
+</script>
+
+</body>
+</html>
