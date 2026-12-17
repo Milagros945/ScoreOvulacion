@@ -34,9 +34,12 @@ module.exports = async function handler(req, res) {
 
     const user = authData.user;
 
-    if (user.email?.toLowerCase() !== 'luzrosablanca123@gmail.com') {
-      return res.status(403).json({ error: 'Acceso denegado' });
-    }
+   if (user.email?.toLowerCase() !== 'luzrosablanca123@gmail.com') {
+  return res.status(403).json({
+    error: 'Acceso denegado',
+    authenticatedEmail: user.email || 'Correo no identificado'
+  });
+}
 
     const adminClient = createClient(supabaseUrl, serviceKey);
 
