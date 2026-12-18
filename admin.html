@@ -249,8 +249,11 @@
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.error || 'Error al comunicarse con el servidor.');
-    }
+  const detalle = data.authenticatedEmail
+    ? ' | Correo reconocido: ' + data.authenticatedEmail
+    : '';
+  throw new Error((data.error || 'Error del servidor') + detalle);
+}
 
     return data;
   }
