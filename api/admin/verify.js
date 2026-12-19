@@ -51,8 +51,14 @@ module.exports = async function handler(req, res) {
       .maybeSingle();
 
     if (roleError) {
-      return res.status(500).json({ error: 'No se pudo verificar el rol' });
-    }
+  console.error('Error verificando rol:', roleError.code, roleError.message);
+
+  return res.status(500).json({
+    error: 'No se pudo verificar el rol',
+    details: roleError.message,
+    code: roleError.code
+  });
+}
 
     if (!role) {
       return res.status(403).json({ error: 'No tienes permisos de administrador' });
