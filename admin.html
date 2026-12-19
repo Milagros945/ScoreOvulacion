@@ -248,11 +248,23 @@
 
     const data = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-  const detalle = data.authenticatedEmail
-    ? ' | Correo reconocido: ' + data.authenticatedEmail
+if (!response.ok) {
+  const detalle = data.details
+    ? ' | Detalle: ' + data.details
     : '';
-  throw new Error((data.error || 'Error del servidor') + detalle);
+
+  const codigo = data.code
+    ? ' | Código: ' + data.code
+    : '';
+
+  const correo = data.authenticatedEmail
+    ? ' | Correo: ' + data.authenticatedEmail
+    : '';
+
+  throw new Error(
+    (data.error || 'Error del servidor') +
+    detalle + codigo + correo
+  );
 }
 
     return data;
