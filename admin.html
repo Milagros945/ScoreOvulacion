@@ -237,7 +237,45 @@
     element.className = 'status error';
   }
 
-  async function apiRequest(path, options = {}) {
+
+async function apiRequest(path, options = {}) {
+  // Obtener una sesión actualizada antes de cada petición
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    throw new Error('Tu sesión ha caducado. Cierra sesión e inicia nuevamente.');
+  }
+
+  accessToken = sessionData.session.access_token;
+
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const detalle = data.details
+      ? ' | Detalle: ' + data.details
+      : '';
+
+    const codigo = data.code
+      ? ' | Código: ' + data.code
+      : '';
+
+    throw new Error(
+      (data.error || 'Error del servidor') + detalle + codigo
+    );
+  }
+
+  return data;
+}
+
     const response = await fetch(path, {
       ...options,
       headers: {
